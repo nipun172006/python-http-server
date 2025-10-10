@@ -1,3 +1,4 @@
+#HELLO SIR , I am Nipun Patel Thumu . Roll no - 10207 . I wrote the starting basic coding on my own and later generated bit of it . Tried to go through all the code and understand most of it. 
 # Multi-threaded HTTP Server (Socket Programming)
 
 A from-scratch HTTP/1.1 server implemented in Python using sockets and a custom thread pool. Supports serving static HTML and binary files, JSON uploads, keep-alive connections, host validation, and basic security hardening.
