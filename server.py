@@ -1,5 +1,8 @@
 """
 Multi-threaded HTTP/1.1 server built from sockets.
+
+HELLO SIR , I am Nipun Patel Thumu . Roll no - 10207 . I wrote the starting basic coding on my own and later generated bit of it . Tried to go through all the code and understand most of it.
+
 """
 import socket, sys, threading, os, json, random, string, queue
 from datetime import datetime, timezone
