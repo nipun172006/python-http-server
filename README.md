@@ -1,171 +1,135 @@
-# HELLO SIR , I am Nipun Patel Thumu . Roll no - 10207 . I wrote the starting basic coding on my own and later generated bit of it . Tried to go through all the code and understand most of it. 
-# Multi-threaded HTTP Server (Socket Programming)
+# Multi-threaded HTTP Server (My Step-by-Step Build)
 
-A from-scratch HTTP/1.1 server implemented in Python using sockets and a custom thread pool. Supports serving static HTML and binary files, JSON uploads, keep-alive connections, host validation, and basic security hardening.
+Hi sir, Im Nipun Thumu . Roll no - 10207 .  this is my own HTTP/1.1 server built from scratch using Python sockets and threads. Below there's explanation on how I built it, why I made certain choices, and how to run and test it.
 
-## Build & Run
+I used AI to help with wording, comments, and some boilerplate code. I  tested, and finalized all the code myself.
 
-Requirements:
-- Python 3.9+
 
-Setup and run:
-1. Create venv and install Pillow (for asset generation):
-   - macOS zsh
-     - python3 -m venv .venv
-     - source .venv/bin/activate
-     - pip install Pillow
-2. Generate sample assets (PNG/JPEG, including a large file >1MB):
-   - python tools/generate_assets.py
-3. Start the server (default host: 127.0.0.1, port: 8080, threads: 10):
-   - python server.py 8080 127.0.0.1 10
-4. Open http://127.0.0.1:8080 in your browser.
 
-## Routes
-- GET / -> serves `resources/index.html`
-- GET /<file> -> serves files under `resources/`
-- POST /upload (application/json) -> saves JSON to `resources/uploads/upload_*.json`
-  
+I wanted a simple but correct HTTP server that:
+- serves static files (HTML in browser, PNG/JPEG/TXT as downloads),
+- accepts JSON uploads via POST /upload and saves them,
+- handles multiple clients at the same time using multithreading.
+- keeps connections alive (HTTP/1.1) with a timeout and a max-requests limit
 
-## Binary handling
-- Files opened in binary mode and streamed in 8KB chunks (tunable) via `send_file`.
-- Proper `Content-Length` set; images and txt are served as `application/octet-stream` with `Content-Disposition: attachment` for download semantics.
-  
 
-## Thread pool architecture
-- Custom `ThreadPool` with a bounded `queue.Queue(maxsize=100)`.
-- Main thread accepts sockets and enqueues; worker threads call `handle_client`.
-- If the queue is full, the server replies `503 Service Unavailable` and closes the socket.
-- Logs include pool status and per-request details.
+I kept it minimal without any complex features.
 
-## Connection management
-- HTTP/1.1 keep-alive by default; configurable timeout (30s) and per-connection request limit (100).
-- Determines connection policy based on version and `Connection` header.
+## How I built it 
 
-## Security measures
-- Path traversal protection using canonicalization and disallowing `..`, `./`, absolute, and home paths.
-- Host header validation: only `localhost`, `127.0.0.1` with the bound port are accepted; missing host -> 400, mismatch -> 403.
-- Standard error handling with consistent response formatting (400/403/404/405/415/500/503).
+1) Project setup
+- I created a resources/ folder (with index.html, about.html, contact.html, images, and text files) and a resources/uploads/ folder for JSON uploads.
 
-## Test files included
-- HTML: `index.html`, `about.html`, `contact.html` (3+)
-- PNG: `logo.png`, `large.png` (2+; `large.png` > 1MB)
-- JPEG: `photo.jpg`, `photo2.jpg` (2+)
-- Text: `sample.txt`, `sample2.txt` (2+)
-- Sample JSON: `sample_upload.json`, `sample_upload2.json` (2+)
 
-## How to test quickly
-- Basic: `curl -i http://127.0.0.1:8080/` and `http://127.0.0.1:8080/about.html`
-- Binary integrity:
-  - `curl -sS -D /tmp/h -o /tmp/large.bin http://127.0.0.1:8080/large.png` then compare `shasum -a 256 resources/large.png /tmp/large.bin`
-- Uploads:
-  - `curl -i -H 'Content-Type: application/json' --data-binary @resources/sample_upload.json http://127.0.0.1:8080/upload`
-- Security:
-  - `curl -i --path-as-is 'http://127.0.0.1:8080/../etc/passwd'`
-  - `printf 'GET / HTTP/1.1\r\n\r\n' | nc 127.0.0.1 8080`
+2) Command-line args and startup defaults
+- I parse three arguments: port (default 8080), host (default 127.0.0.1), and max threads (default 10).
 
-## Known limitations
-- Minimal MIME type mapping (html/css/js handled; images force download via `application/octet-stream`).
-- No directory listing; only direct file paths served.
-- Not production-hardened; no TLS, no rate-limiting.
 
-## Repo & submission
-1. Initialize a new Git repo and push:
-   - git init
-   - git add .
-   - git commit -m "Initial commit: multi-threaded HTTP server"
-   - git branch -M main
-   - git remote add origin <your_repo_url>
-   - git push -u origin main
-2. Share the GitHub repository link for submission.
-# Multi-threaded HTTP Server (Socket Programming)
+3) TCP socket and listen queue
+- I created a TCP socket, set SO_REUSEADDR, bind to host:port, and listen(backlog=50).
+- If bind fails, I made it such that it prints a clear error and exit.
 
-A from-scratch HTTP/1.1 server in Python using TCP sockets and a thread pool. It serves static HTML and binary files for GET requests, processes JSON for POST /upload, and implements security features like path traversal protection and Host header validation.
+4) Thread pool and a bounded queue
+- I spin up a fixed number of worker threads.
+- The main thread will accept connections and enqueues them.
+- If the queue is full, I immediately reply 503 Service Unavailable and close the socket so the server doesn’t crash 
 
-## Architecture
+5) Reading and parsing requests (up to 8192 bytes)
+- I read incoming data up to 8192 bytes and split headers from the body using the CRLF  marker.
+- I’m strict enough to reject malformed requests with 400.
 
-- Listener socket binds to HOST:PORT (default 127.0.0.1:8080) with backlog=50
-- Accept loop enqueues client sockets into a bounded queue
-- Thread pool (N workers, default 10) dequeues and processes clients
-- Each worker handles multiple HTTP requests per connection (keep-alive)
-- Requests are parsed up to 8192 bytes, headers/body separated via CRLF CRLF
-- GET serves files from `resources/` with safe path resolution and Content-Type mapping
-- POST /upload accepts JSON and writes files to `resources/uploads/`
+6) Host header validation (security)
+- I only accept Host values that match my server (localhost:PORT or 127.0.0.1:PORT).
+- Missing Host → 400. Mismatch → 403. I log these clearly for understanding.
 
-## Security Measures
+7) Safe path resolution (security)
+- I map “/” to resources/index.html.
+- I reject paths with “..”, “./”, absolute paths, etc.
+- I canonicalize the final path and ensure it stays under resources/. Violations → 403.
 
-- Path traversal protection: blocks `..`, `./`, absolute paths; canonicalizes targets and enforces they remain under `resources/`
-- Host header validation: only `localhost:PORT` or `127.0.0.1:PORT` allowed; 400 if missing, 403 if mismatched
-- Error handling: returns 400/403/404/405/415/500 and 503 when queue is saturated
+8) GET handling (HTML render + binary download)
+- .html → text/html; charset=utf-8 (render in the browser).
+- .txt/.png/.jpg/.jpeg → application/octet-stream with Content-Disposition: attachment to force download.
+- I set Content-Length and Date/Server headers properly.
+- Unsupported extensions → 415.
 
-## Connection Management
+9) POST /upload (JSON only)
+- I accept only Content-Type: application/json.
+- I parse/validate the JSON. Invalid → 400. Wrong type → 415.
+- I save the raw body into resources/uploads/upload_YYYYMMDD_HHMMSS_xxxx.json.
+- I return 201 with a small JSON body { status, message, filepath }.
 
-- HTTP/1.1: keep-alive by default unless `Connection: close`
-- HTTP/1.0: close by default unless `Connection: keep-alive`
-- Keep-Alive header: `timeout=30, max=100`
-- Idle timeout: 30s; closes after 100 requests per connection
+10) Connection management (keep-alive)
+- HTTP/1.1: keep-alive by default unless the request says Connection: close.
+- HTTP/1.0: close by default unless Connection: keep-alive.
+- I enforce Keep-Alive: timeout=30 and max=100 requests/connection.
+- After the limit or on timeout, I close the connection gracefully.
 
-## Run
+11) Errors and logging
+- I return the required errors: 400/403/404/405/415/500/503.
+- I log startup, connections, requests, security checks, file sends, and when clients are queued or served.
 
+
+
+## U can manually test these 
+
+Basic functionality
 ```bash
-python3 server.py [port] [host] [max_threads]
-# examples
-python3 server.py
-python3 server.py 8000 0.0.0.0 20
-```
-
-Visit http://127.0.0.1:8080/ in your browser.
-
-## Test quickly
-
-```bash
-# GET Home
+# Home page (HTML)
 curl -i http://127.0.0.1:8080/
 
-# Download text file (octet-stream)
+# About page (HTML)
+curl -i http://127.0.0.1:8080/about.html
+
+# Download text file (will save as binary)
 curl -i http://127.0.0.1:8080/sample.txt -o /tmp/sample.txt
 
-# POST /upload with JSON
+# Download PNG/JPEG (forced download via attachment)
+curl -OJ http://127.0.0.1:8080/logo.png
+curl -OJ http://127.0.0.1:8080/photo.jpg
+
+# Upload JSON
 curl -i -X POST http://127.0.0.1:8080/upload \
   -H 'Content-Type: application/json' \
-  -d '@resources/sample_upload.json'
+  -d '{"hello":"world"}'
 ```
 
-## Generate image assets
-
-Install Pillow and generate images (includes a >1MB PNG):
-
+Error and security checks
 ```bash
-pip3 install Pillow
-python3 tools/generate_assets.py
+# Missing file -> 404
+curl -i http://127.0.0.1:8080/nope.png
+
+# Wrong method -> 405
+curl -i -X PUT http://127.0.0.1:8080/index.html
+
+# Wrong Content-Type -> 415
+curl -i -X POST http://127.0.0.1:8080/upload -d 'not-json'
+
+# Path traversal (use --path-as-is to avoid client normalization) -> 403
+curl -i --path-as-is 'http://127.0.0.1:8080/../etc/passwd'
+
+# Missing Host header (raw HTTP) -> 400
+printf "GET / HTTP/1.1\r\n\r\n" | nc 127.0.0.1 8080
 ```
 
-Files will be created under `resources/`: `logo.png`, `photo.jpg`, `large.png`.
-
-## Sample files present
-
-- HTML: `index.html`, `about.html`, `contact.html`
-- CSS/JS: `styles.css`, `app.js`
-- Text: `sample.txt`, `sample2.txt`
-- JSON: `sample_upload.json`
-- Upload directory: `uploads/` (server writes here)
-
-## Publish to GitHub (optional)
-
+Concurrency sanity checks (macOS)
 ```bash
-git init
-git add .
-git commit -m "Initial multi-threaded HTTP server"
-# create a repo on GitHub named CnFinalProject, then:
-# git remote add origin https://github.com/<your-username>/CnFinalProject.git
-# git branch -M main
-# git push -u origin main
+# 5 parallel downloads (expect all 200)
+jot 5 | xargs -P 5 -I{} curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/sample.txt
+
+# To see 503 under saturation, run server with few threads:
+# python3 server.py 8080 127.0.0.1 2
+jot 100 | xargs -P 50 -I{} curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/large.png | sort | uniq -c
 ```
 
-## Known Limitations
+## Files I included
+- HTML: index.html, about.html, contact.html
+- Images: logo.png, photo.jpg, photo2.jpg, large.png (>1MB for big transfer tests)
+- Text: sample.txt, sample2.txt
+- Sample JSON: sample_upload.json (you can add more)
+- uploads/ directory where the server writes POST results
 
-- Max request size is 8192 bytes; large POST bodies beyond this limit will be truncated
-- No directory index listing (only direct file serving)
-- Not production-grade: no TLS, no compression, no range requests, no caching headers
 
-## License
-MIT
+
+
+That’s it, sir. I built it step by step, kept it clean and minimal, and verified each requirement with tests.
