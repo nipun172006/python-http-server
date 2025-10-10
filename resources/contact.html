@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contact</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <nav class="nav">
+      <a href="/">Home</a>
+      <a href="/about.html">About</a>
+      <a href="/contact.html">Contact</a>
+      <div class="dropdown">
+        <button class="dropdown-toggle">Downloads ▾</button>
+        <div class="dropdown-menu">
+          <a href="/logo.png" download>logo.png (PNG)</a>
+          <a href="/photo.jpg" download>photo.jpg (JPEG)</a>
+          <a href="/photo2.jpg" download>photo2.jpg (JPEG)</a>
+          <a href="/large.png" download>large.png (PNG ~27MB)</a>
+          <a href="/sample.txt" download>sample.txt</a>
+          <a href="/sample2.txt" download>sample2.txt</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <main class="container">
+    <section class="card">
+      <h1 class="h1">Contact & Usage</h1>
+      <p class="p">This is a demonstration project for a Computer Networks assignment focused on building a multi-threaded HTTP server using socket programming.</p>
+      
+      <h2 style="font-size: 20px; margin: 20px 0 10px; color: #333;">Getting Started</h2>
+      <p class="p">Start the server with:</p>
+      <pre class="code">python3 server.py [--host 127.0.0.1] [--port 8080]</pre>
+      <p class="p">Then access it in your browser at <code>http://127.0.0.1:8080/</code></p>
+
+      <h2 style="font-size: 20px; margin: 20px 0 10px; color: #333;">Testing Examples</h2>
+      
+      <h3 style="font-size: 16px; margin: 15px 0 8px; color: #555;">GET Requests (Static Files)</h3>
+      <pre class="code">curl -i http://127.0.0.1:8080/
+curl -i http://127.0.0.1:8080/sample.txt
+curl -i http://127.0.0.1:8080/photo.jpg --output photo.jpg
+curl -i http://127.0.0.1:8080/large.png --output large.png</pre>
+
+      <h3 style="font-size: 16px; margin: 15px 0 8px; color: #555;">POST Request (Upload JSON)</h3>
+      <pre class="code">curl -i -X POST http://127.0.0.1:8080/upload \
+  -H "Content-Type: application/json" \
+  -d '{"name":"test","value":123}'</pre>
+
+      <h3 style="font-size: 16px; margin: 15px 0 8px; color: #555;">Security Tests (Path Traversal)</h3>
+      <pre class="code">curl -i http://127.0.0.1:8080/../server.py
+curl -i http://127.0.0.1:8080/./etc/passwd
+curl -i http://127.0.0.1:8080/~/secrets</pre>
+      <p class="p">All of these should return <strong>403 Forbidden</strong> due to path traversal protection.</p>
+
+      <h2 style="font-size: 20px; margin: 20px 0 10px; color: #333;">Available Downloads</h2>
+      <p class="p">Use the Downloads menu above to test binary file transfers:</p>
+      <ul style="line-height: 1.8;">
+        <li><strong>logo.png</strong> - Small PNG image</li>
+        <li><strong>photo.jpg, photo2.jpg</strong> - JPEG images</li>
+        <li><strong>large.png</strong> - ~27MB PNG for large file transfer testing</li>
+        <li><strong>sample.txt, sample2.txt</strong> - Plain text files</li>
+      </ul>
+
+      <h2 style="font-size: 20px; margin: 20px 0 10px; color: #333;">Project Structure</h2>
+      <pre class="code">CnFinalProject/
+├── server.py              # Main HTTP server implementation
+├── resources/             # Static file directory
+│   ├── index.html        # Landing page
+│   ├── about.html        # About page
+│   ├── contact.html      # This page
+│   ├── styles.css        # Basic styling
+│   ├── app.js            # Upload form handler
+│   ├── uploads/          # JSON uploads stored here
+│   └── *.png, *.jpg, *.txt  # Static assets
+└── tools/
+    └── generate_assets.py # Script to generate test files</pre>
+
+      <h2 style="font-size: 20px; margin: 20px 0 10px; color: #333;">Assignment Requirements Met</h2>
+      <ul style="line-height: 1.8;">
+        <li>✅ Multi-threaded server using socket programming</li>
+        <li>✅ ThreadPool with bounded queue (503 on saturation)</li>
+        <li>✅ GET and POST method support</li>
+        <li>✅ Binary file transfers (images, large files)</li>
+        <li>✅ Static file serving (HTML, CSS, JS, text)</li>
+        <li>✅ Path traversal attack prevention</li>
+        <li>✅ Host header validation</li>
+        <li>✅ Keep-alive connection support</li>
+        <li>✅ Proper HTTP response formatting</li>
+      </ul>
+
+      <p class="p" style="margin-top: 20px;"><em>For more details, check the README.md file in the project root.</em></p>
+    </section>
+  </main>
+  <footer class="footer">Server: Multi-threaded HTTP Server</footer>
+</body>
+</html>

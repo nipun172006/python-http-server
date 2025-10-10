@@ -1,0 +1,5 @@
+{
+  "name": "test",
+  "value": 123,
+  "note": "Sample JSON for POST /upload"
+}

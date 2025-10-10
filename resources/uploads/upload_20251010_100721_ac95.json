@@ -1,0 +1,13 @@
+{
+  "name": "Aarav Sharma",
+  "email": "aarav.sharma@example.com",
+  "password": "StrongPass123!",
+  "age": 25,
+  "phone": "+91-9876543210",
+  "address": {
+    "street": "12 MG Road",
+    "city": "Bangalore",
+    "state": "Karnataka",
+    "pincode": "560001"
+  }
+}

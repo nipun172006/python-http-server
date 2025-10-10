@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>About</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <nav class="nav">
+      <a href="/">Home</a>
+      <a href="/about.html">About</a>
+      <a href="/contact.html">Contact</a>
+      <div class="dropdown">
+        <button class="dropdown-toggle">Downloads ▾</button>
+        <div class="dropdown-menu">
+          <a href="/logo.png" download>logo.png (PNG)</a>
+          <a href="/photo.jpg" download>photo.jpg (JPEG)</a>
+          <a href="/photo2.jpg" download>photo2.jpg (JPEG)</a>
+          <a href="/large.png" download>large.png (PNG ~27MB)</a>
+          <a href="/sample.txt" download>sample.txt</a>
+          <a href="/sample2.txt" download>sample2.txt</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <main class="container">
+    <section class="card">
+      <h1 class="h1">About This Server</h1>
+      <p class="p">A custom multi-threaded HTTP/1.1 server built from scratch using Python socket programming and threading. This project demonstrates core web server concepts without relying on high-level frameworks.</p>
+      
+      <h2 style="font-size: 20px; margin: 20px 0 10px; color: #333;">Key Features</h2>
+      <ul style="line-height: 1.8;">
+        <li><strong>Socket Programming:</strong> Built on raw TCP sockets (bind, listen, accept) for client connections</li>
+        <li><strong>Multi-threading:</strong> Custom ThreadPool with bounded queue (max 100 tasks) handles concurrent requests</li>
+        <li><strong>HTTP Methods:</strong> Supports GET for static files and POST for JSON uploads to /upload endpoint</li>
+        <li><strong>Binary Transfer:</strong> Serves images (PNG, JPEG) and large files (>1MB) with proper Content-Type headers</li>
+        <li><strong>Keep-Alive:</strong> Connection reuse with timeout=30s and max=100 requests per connection</li>
+        <li><strong>Security:</strong> Path traversal protection (blocks .., ./, ~, absolute paths) and Host header validation</li>
+        <li><strong>Error Handling:</strong> Returns 503 Service Unavailable when thread pool is saturated</li>
+      </ul>
+
+      <h2 style="font-size: 20px; margin: 20px 0 10px; color: #333;">Technical Architecture</h2>
+      <ul style="line-height: 1.8;">
+        <li><strong>ThreadPool:</strong> Worker threads pull tasks from queue, enabling concurrent client handling</li>
+        <li><strong>Request Parser:</strong> Manual HTTP parsing (method, path, version, headers, body) up to 8KB</li>
+        <li><strong>Static File Server:</strong> Serves HTML, CSS, JS, images, and text files from resources/ directory</li>
+        <li><strong>Upload Handler:</strong> POST /upload accepts JSON-only payloads, saves to resources/uploads/</li>
+        <li><strong>Response Builder:</strong> Generates proper HTTP responses with RFC 7231 formatted dates</li>
+      </ul>
+
+      <h2 style="font-size: 20px; margin: 20px 0 10px; color: #333;">Project Specifications</h2>
+      <ul style="line-height: 1.8;">
+        <li>Language: Python 3.9+ (stdlib only, no external dependencies)</li>
+        <li>Port: 8080 (configurable via command line)</li>
+        <li>Thread Pool Size: 10 worker threads</li>
+        <li>Queue Capacity: 100 pending requests</li>
+        <li>Listen Backlog: 50 connections</li>
+        <li>Keep-Alive: 30-second timeout, 100 requests max</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="footer">Server: Multi-threaded HTTP Server</footer>
+</body>
+</html>

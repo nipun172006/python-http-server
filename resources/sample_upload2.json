@@ -1,0 +1,6 @@
+{
+  "title": "Sample Upload 2",
+  "tags": ["cn", "test"],
+  "value": 456,
+  "nested": {"ok": true}
+}

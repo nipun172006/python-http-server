@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Multi-threaded HTTP Server</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <nav class="nav">
+      <a href="/">Home</a>
+      <a href="/about.html">About</a>
+      <a href="/contact.html">Contact</a>
+      <div class="dropdown">
+        <button class="dropdown-toggle">Downloads ▾</button>
+        <div class="dropdown-menu">
+          <a href="/logo.png" download>logo.png (PNG)</a>
+          <a href="/photo.jpg" download>photo.jpg (JPEG)</a>
+          <a href="/photo2.jpg" download>photo2.jpg (JPEG)</a>
+          <a href="/large.png" download>large.png (PNG ~27MB)</a>
+          <a href="/sample.txt" download>sample.txt</a>
+          <a href="/sample2.txt" download>sample2.txt</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <main class="container">
+    <section class="card">
+      <h1 class="h1">Hello World 👋</h1>
+      <p class="p">This is a simple landing page served by your custom multi-threaded HTTP server.</p>
+      <div class="btns">
+        <a class="btn primary" href="/about.html">Explore About</a>
+        <a class="btn" href="/contact.html">Contact</a>
+        <a class="btn" href="/sample.txt">Download a text file</a>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top: 20px;">
+      <h2 class="h1" style="font-size:24px;">Try POST /upload (JSON)</h2>
+      <p class="p">Paste JSON below and click Upload. The server will save it to <code>resources/uploads</code>.</p>
+      <form id="upload-form">
+        <textarea id="json-input" rows="6" style="width:100%; resize:vertical; border-radius:4px; padding:12px; border:1px solid #ddd; background:#fff; color:#333; font-family: inherit;" placeholder='{"hello":"world"}'></textarea>
+        <div class="btns" style="margin-top: 10px; align-items: center;">
+          <button class="btn primary" type="submit">Upload JSON</button>
+          <span id="spinner" style="display:none;">⏳</span>
+        </div>
+      </form>
+      <pre class="code" id="upload-result" style="margin-top: 12px;"> </pre>
+      <p class="p">Or via curl:</p>
+      <pre class="code">curl -i -X POST http://127.0.0.1:8080/upload \
+  -H 'Content-Type: application/json' \
+  -d '{"hello":"world"}'</pre>
+    </section>
+    
+
+    
+  </main>
+  <footer class="footer">Server: Multi-threaded HTTP Server</footer>
+  <script src="/app.js"></script>
+</body>
+</html>
