@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Files created by POST /upload at runtime
+resources/uploads/*
+!resources/uploads/.gitkeep

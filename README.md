@@ -1,135 +1,99 @@
-# Multi-threaded HTTP Server (My Step-by-Step Build)
+# Python HTTP/1.1 Server
 
-Hi sir, Im Nipun Thumu . Roll no - 10207 .  this is my own HTTP/1.1 server built from scratch using Python sockets and threads. Below there's explanation on how I built it, why I made certain choices, and how to run and test it.
+[![CI](https://github.com/nipun172006/CnFinalProject/actions/workflows/ci.yml/badge.svg)](https://github.com/nipun172006/CnFinalProject/actions/workflows/ci.yml)
 
-I used AI to help with wording, comments, and some boilerplate code. I  tested, and finalized all the code myself.
+A dependency-free HTTP/1.1 server built directly on Python sockets. The project
+demonstrates request parsing, persistent connections, bounded concurrency,
+static-file streaming, JSON uploads, and basic path/host validation without a
+web framework.
 
+## Highlights
 
+- Fixed worker pool with a bounded queue and `503 Service Unavailable` under
+  saturation
+- HTTP/1.0 and HTTP/1.1 connection handling with keep-alive time and request
+  limits
+- Static HTML, CSS, JavaScript, text, and image responses streamed in 8 KB
+  chunks
+- `POST /upload` validation for UTF-8 JSON bodies
+- Canonical path checks that keep file access inside `resources/`
+- Host-header validation for the configured local address and port
+- Dependency-free automated unit tests for parsing, path safety, response
+  headers, and connection policy
 
-I wanted a simple but correct HTTP server that:
-- serves static files (HTML in browser, PNG/JPEG/TXT as downloads),
-- accepts JSON uploads via POST /upload and saves them,
-- handles multiple clients at the same time using multithreading.
-- keeps connections alive (HTTP/1.1) with a timeout and a max-requests limit
+## Architecture
 
+```text
+TCP listener
+  -> bounded connection queue
+  -> fixed worker threads
+  -> HTTP request parser
+  -> host/path/content validation
+  -> static-file response or JSON upload
+```
 
-I kept it minimal without any complex features.
+## Run locally
 
-## How I built it 
+Requires Python 3.10 or newer. From the repository root:
 
-1) Project setup
-- I created a resources/ folder (with index.html, about.html, contact.html, images, and text files) and a resources/uploads/ folder for JSON uploads.
-
-
-2) Command-line args and startup defaults
-- I parse three arguments: port (default 8080), host (default 127.0.0.1), and max threads (default 10).
-
-
-3) TCP socket and listen queue
-- I created a TCP socket, set SO_REUSEADDR, bind to host:port, and listen(backlog=50).
-- If bind fails, I made it such that it prints a clear error and exit.
-
-4) Thread pool and a bounded queue
-- I spin up a fixed number of worker threads.
-- The main thread will accept connections and enqueues them.
-- If the queue is full, I immediately reply 503 Service Unavailable and close the socket so the server doesn’t crash 
-
-5) Reading and parsing requests (up to 8192 bytes)
-- I read incoming data up to 8192 bytes and split headers from the body using the CRLF  marker.
-- I’m strict enough to reject malformed requests with 400.
-
-6) Host header validation (security)
-- I only accept Host values that match my server (localhost:PORT or 127.0.0.1:PORT).
-- Missing Host → 400. Mismatch → 403. I log these clearly for understanding.
-
-7) Safe path resolution (security)
-- I map “/” to resources/index.html.
-- I reject paths with “..”, “./”, absolute paths, etc.
-- I canonicalize the final path and ensure it stays under resources/. Violations → 403.
-
-8) GET handling (HTML render + binary download)
-- .html → text/html; charset=utf-8 (render in the browser).
-- .txt/.png/.jpg/.jpeg → application/octet-stream with Content-Disposition: attachment to force download.
-- I set Content-Length and Date/Server headers properly.
-- Unsupported extensions → 415.
-
-9) POST /upload (JSON only)
-- I accept only Content-Type: application/json.
-- I parse/validate the JSON. Invalid → 400. Wrong type → 415.
-- I save the raw body into resources/uploads/upload_YYYYMMDD_HHMMSS_xxxx.json.
-- I return 201 with a small JSON body { status, message, filepath }.
-
-10) Connection management (keep-alive)
-- HTTP/1.1: keep-alive by default unless the request says Connection: close.
-- HTTP/1.0: close by default unless Connection: keep-alive.
-- I enforce Keep-Alive: timeout=30 and max=100 requests/connection.
-- After the limit or on timeout, I close the connection gracefully.
-
-11) Errors and logging
-- I return the required errors: 400/403/404/405/415/500/503.
-- I log startup, connections, requests, security checks, file sends, and when clients are queued or served.
-
-
-
-## U can manually test these 
-
-Basic functionality
 ```bash
-# Home page (HTML)
+python3 server.py
+```
+
+Optional positional arguments set the port, host, and worker count:
+
+```bash
+python3 server.py 8080 127.0.0.1 10
+```
+
+Then open [http://127.0.0.1:8080](http://127.0.0.1:8080).
+
+## API examples
+
+Fetch the home page:
+
+```bash
 curl -i http://127.0.0.1:8080/
+```
 
-# About page (HTML)
-curl -i http://127.0.0.1:8080/about.html
+Upload JSON:
 
-# Download text file (will save as binary)
-curl -i http://127.0.0.1:8080/sample.txt -o /tmp/sample.txt
-
-# Download PNG/JPEG (forced download via attachment)
-curl -OJ http://127.0.0.1:8080/logo.png
-curl -OJ http://127.0.0.1:8080/photo.jpg
-
-# Upload JSON
+```bash
 curl -i -X POST http://127.0.0.1:8080/upload \
   -H 'Content-Type: application/json' \
   -d '{"hello":"world"}'
 ```
 
-Error and security checks
+Check traversal protection (the client must preserve the path):
+
 ```bash
-# Missing file -> 404
-curl -i http://127.0.0.1:8080/nope.png
-
-# Wrong method -> 405
-curl -i -X PUT http://127.0.0.1:8080/index.html
-
-# Wrong Content-Type -> 415
-curl -i -X POST http://127.0.0.1:8080/upload -d 'not-json'
-
-# Path traversal (use --path-as-is to avoid client normalization) -> 403
-curl -i --path-as-is 'http://127.0.0.1:8080/../etc/passwd'
-
-# Missing Host header (raw HTTP) -> 400
-printf "GET / HTTP/1.1\r\n\r\n" | nc 127.0.0.1 8080
+curl -i --path-as-is http://127.0.0.1:8080/../etc/passwd
 ```
 
-Concurrency sanity checks (macOS)
-```bash
-# 5 parallel downloads (expect all 200)
-jot 5 | xargs -P 5 -I{} curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/sample.txt
+## Tests
 
-# To see 503 under saturation, run server with few threads:
-# python3 server.py 8080 127.0.0.1 2
-jot 100 | xargs -P 50 -I{} curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/large.png | sort | uniq -c
+```bash
+python3 -m unittest discover -s tests -v
 ```
 
-## Files I included
-- HTML: index.html, about.html, contact.html
-- Images: logo.png, photo.jpg, photo2.jpg, large.png (>1MB for big transfer tests)
-- Text: sample.txt, sample2.txt
-- Sample JSON: sample_upload.json (you can add more)
-- uploads/ directory where the server writes POST results
+## Project structure
 
+```text
+server.py          Socket server, worker pool, parser, and handlers
+resources/         Static demo files
+resources/uploads/ Runtime JSON uploads (ignored by Git)
+tests/             Dependency-free unit tests
+```
 
+## Scope and limitations
 
+- This is an educational server, not a production replacement for a hardened
+  HTTP server or reverse proxy.
+- Request headers and bodies are capped at 8 KB; chunked transfer encoding,
+  TLS, range requests, and HTTP/2 are intentionally out of scope.
+- Uploads are stored on the local filesystem and are not authenticated.
+- The thread pool is process-local and has no graceful drain or multi-process
+  coordination.
 
-That’s it, sir. I built it step by step, kept it clean and minimal, and verified each requirement with tests.
+The original coursework attribution is preserved in Git history; this README
+focuses on the engineering decisions a reviewer can verify in the repository.
