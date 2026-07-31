@@ -18,7 +18,6 @@
           <a href="/logo.png" download>logo.png (PNG)</a>
           <a href="/photo.jpg" download>photo.jpg (JPEG)</a>
           <a href="/photo2.jpg" download>photo2.jpg (JPEG)</a>
-          <a href="/large.png" download>large.png (PNG ~27MB)</a>
           <a href="/sample.txt" download>sample.txt</a>
           <a href="/sample2.txt" download>sample2.txt</a>
         </div>
@@ -35,7 +34,7 @@
         <li><strong>Socket Programming:</strong> Built on raw TCP sockets (bind, listen, accept) for client connections</li>
         <li><strong>Multi-threading:</strong> Custom ThreadPool with bounded queue (max 100 tasks) handles concurrent requests</li>
         <li><strong>HTTP Methods:</strong> Supports GET for static files and POST for JSON uploads to /upload endpoint</li>
-        <li><strong>Binary Transfer:</strong> Serves images (PNG, JPEG) and large files (>1MB) with proper Content-Type headers</li>
+        <li><strong>Binary Transfer:</strong> Streams PNG and JPEG fixtures with explicit download headers</li>
         <li><strong>Keep-Alive:</strong> Connection reuse with timeout=30s and max=100 requests per connection</li>
         <li><strong>Security:</strong> Path traversal protection (blocks .., ./, ~, absolute paths) and Host header validation</li>
         <li><strong>Error Handling:</strong> Returns 503 Service Unavailable when thread pool is saturated</li>

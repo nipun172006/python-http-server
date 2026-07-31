@@ -18,7 +18,6 @@
           <a href="/logo.png" download>logo.png (PNG)</a>
           <a href="/photo.jpg" download>photo.jpg (JPEG)</a>
           <a href="/photo2.jpg" download>photo2.jpg (JPEG)</a>
-          <a href="/large.png" download>large.png (PNG ~27MB)</a>
           <a href="/sample.txt" download>sample.txt</a>
           <a href="/sample2.txt" download>sample2.txt</a>
         </div>
@@ -40,8 +39,7 @@
       <h3 style="font-size: 16px; margin: 15px 0 8px; color: #555;">GET Requests (Static Files)</h3>
       <pre class="code">curl -i http://127.0.0.1:8080/
 curl -i http://127.0.0.1:8080/sample.txt
-curl -i http://127.0.0.1:8080/photo.jpg --output photo.jpg
-curl -i http://127.0.0.1:8080/large.png --output large.png</pre>
+curl -i http://127.0.0.1:8080/photo.jpg --output photo.jpg</pre>
 
       <h3 style="font-size: 16px; margin: 15px 0 8px; color: #555;">POST Request (Upload JSON)</h3>
       <pre class="code">curl -i -X POST http://127.0.0.1:8080/upload \
@@ -59,7 +57,6 @@ curl -i http://127.0.0.1:8080/~/secrets</pre>
       <ul style="line-height: 1.8;">
         <li><strong>logo.png</strong> - Small PNG image</li>
         <li><strong>photo.jpg, photo2.jpg</strong> - JPEG images</li>
-        <li><strong>large.png</strong> - ~27MB PNG for large file transfer testing</li>
         <li><strong>sample.txt, sample2.txt</strong> - Plain text files</li>
       </ul>
 
@@ -82,7 +79,7 @@ curl -i http://127.0.0.1:8080/~/secrets</pre>
         <li>✅ Multi-threaded server using socket programming</li>
         <li>✅ ThreadPool with bounded queue (503 on saturation)</li>
         <li>✅ GET and POST method support</li>
-        <li>✅ Binary file transfers (images, large files)</li>
+        <li>✅ Streamed binary file transfers</li>
         <li>✅ Static file serving (HTML, CSS, JS, text)</li>
         <li>✅ Path traversal attack prevention</li>
         <li>✅ Host header validation</li>

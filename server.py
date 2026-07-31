@@ -1,9 +1,4 @@
-"""
-Multi-threaded HTTP/1.1 server built from sockets.
-
-HELLO SIR , I am Nipun Patel Thumu . Roll no - 10207 . I wrote the starting basic coding on my own and later generated bit of it . Tried to go through all the code and understand most of it.
-
-"""
+"""Educational HTTP/1.1 server built directly on Python sockets."""
 import socket, sys, threading, os, json, random, string, queue
 from datetime import datetime, timezone
 from typing import Optional, Tuple, Dict
@@ -111,11 +106,11 @@ def main():
 
 class ThreadPool:
     """Very small fixed-size thread pool with a bounded task queue."""
-    def __init__(self, max_workers: int, on_dequeued=None):
+    def __init__(self, max_workers: int, on_dequeued=None, queue_size: int = MAX_QUEUE_SIZE):
         # I'm prestarting worker threads so incoming connections get handled immediately.
         self.max_workers = max_workers
         self.on_dequeued = on_dequeued  # callback(thread_name, client_address)
-        self.tasks = queue.Queue(maxsize=MAX_QUEUE_SIZE)
+        self.tasks = queue.Queue(maxsize=queue_size)
         self.threads = []
         self._active = 0
         self._lock = threading.Lock()
