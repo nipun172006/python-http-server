@@ -76,6 +76,9 @@ curl -i --path-as-is http://127.0.0.1:8080/../etc/passwd
 python3 -m unittest discover -s tests -v
 ```
 
+The streaming test creates a deterministic multi-chunk payload in a temporary
+directory. Large generated binaries are not stored in the repository.
+
 ## Project structure
 
 ```text

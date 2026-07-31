@@ -1,6 +1,9 @@
 import os
 import socket
+import tempfile
+import threading
 import unittest
+from unittest.mock import patch
 
 import server
 
@@ -97,6 +100,84 @@ class ConnectionPolicyTests(unittest.TestCase):
         self.assertIn("HTTP/1.1 200 OK", response)
         self.assertIn("Content-Length: 4", response)
         self.assertIn("Connection: close", response)
+
+
+class StreamingAndConcurrencyTests(unittest.TestCase):
+    def test_streams_a_deterministic_multi_chunk_fixture(self):
+        payload = b"0123456789abcdef" * 700
+        sender, receiver = socket.socketpair()
+        result = {}
+
+        try:
+            with tempfile.NamedTemporaryFile(suffix=".txt") as fixture:
+                fixture.write(payload)
+                fixture.flush()
+                headers, error = server.get_content_headers_for_path(fixture.name)
+
+                self.assertIsNone(error)
+
+                def stream_fixture():
+                    try:
+                        result["bytes_sent"] = server.send_file(sender, fixture.name, headers)
+                        sender.shutdown(socket.SHUT_WR)
+                    except Exception as exc:  # Propagate worker failures below.
+                        result["error"] = exc
+
+                stream_thread = threading.Thread(target=stream_fixture)
+                stream_thread.start()
+
+                response = bytearray()
+                while chunk := receiver.recv(4096):
+                    response.extend(chunk)
+
+                stream_thread.join(timeout=2)
+                self.assertFalse(stream_thread.is_alive())
+        finally:
+            sender.close()
+            receiver.close()
+
+        if "error" in result:
+            raise result["error"]
+
+        _, response_body = bytes(response).split(b"\r\n\r\n", 1)
+        self.assertEqual(result["bytes_sent"], len(payload))
+        self.assertEqual(response_body, payload)
+
+    def test_bounded_pool_rejects_work_when_its_queue_is_full(self):
+        started = threading.Event()
+        release = threading.Event()
+        server_sockets = []
+        peer_sockets = []
+
+        def blocking_handler(client_socket, _client_address):
+            started.set()
+            release.wait(timeout=2)
+            client_socket.close()
+
+        try:
+            with patch.object(server, "handle_client", side_effect=blocking_handler):
+                pool = server.ThreadPool(max_workers=1, queue_size=1)
+
+                for _ in range(3):
+                    server_socket, peer_socket = socket.socketpair()
+                    server_sockets.append(server_socket)
+                    peer_sockets.append(peer_socket)
+
+                self.assertTrue(pool.submit(server_sockets[0], ("local", 1)))
+                self.assertTrue(started.wait(timeout=1))
+                self.assertTrue(pool.submit(server_sockets[1], ("local", 2)))
+                self.assertFalse(pool.submit(server_sockets[2], ("local", 3)))
+
+                server_sockets[2].close()
+                release.set()
+                pool.tasks.join()
+        finally:
+            release.set()
+            for sock in server_sockets + peer_sockets:
+                try:
+                    sock.close()
+                except OSError:
+                    pass
 
 
 if __name__ == "__main__":
