@@ -1,6 +1,6 @@
 # Python HTTP/1.1 Server
 
-[![CI](https://github.com/nipun172006/CnFinalProject/actions/workflows/ci.yml/badge.svg)](https://github.com/nipun172006/CnFinalProject/actions/workflows/ci.yml)
+[![CI](https://github.com/nipun172006/python-http-server/actions/workflows/ci.yml/badge.svg)](https://github.com/nipun172006/python-http-server/actions/workflows/ci.yml)
 
 A dependency-free HTTP/1.1 server built directly on Python sockets. The project
 demonstrates request parsing, persistent connections, bounded concurrency,
